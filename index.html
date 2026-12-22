@@ -487,7 +487,7 @@
   <div class="form-field"><label for="f-dept">Departamento</label><input id="f-dept" class="field-input" placeholder="Ej. SMT / Test / PE"></div>
   <div class="form-field"><label for="f-supplier">Proveedor</label><input id="f-supplier" class="field-input" list="supplier-options" placeholder="Escribe o selecciona un proveedor" autocomplete="off"><span class="field-help" id="supplier-hint">Las sugerencias se obtienen del inventario cargado. Se permiten proveedores nuevos.</span></div>
   <div class="form-field"><label for="f-currency">Moneda de compra</label><select id="f-currency" class="field-input"><option value="MXN">MXN · Peso mexicano</option><option value="USD">USD · Dólar estadounidense</option></select></div>
-  <div class="form-field"><label for="f-cost" id="cost-label">Costo unitario (MXN)</label><input id="f-cost" class="field-input" type="number" min="0" step="any" value="0" required></div>
+  <div class="form-field"><label for="f-cost" id="cost-label">Costo unitario (MXN)</label><input id="f-cost" class="field-input" type="number" min="0" step="any" placeholder="Pendiente"></div>
   <div class="form-field" id="fx-wrap" style="display:none"><label for="f-fx">Tipo de cambio (MXN por 1 USD) *</label><input id="f-fx" class="field-input" type="number" min="0.000001" step="any" value="" placeholder="Ej. 18.50"><span class="field-help">Tipo de cambio manual aplicado a este material.</span></div>
   <div class="form-field"><label>Equivalente unitario en MXN</label><div id="fx-preview" class="preview" style="margin:0;min-height:41px;display:flex;align-items:center">$0.00 MXN</div><span class="field-help">Se utiliza para el valor del inventario y el reporte gerencial.</span></div>
  </div>
@@ -726,7 +726,7 @@ const reorderItems=()=>activeItems().filter(x=>Number(x.stock)<=Number(x.min)).s
 function emptyRow(col,title,detail){return `<tr><td colspan="${col}"><div class="card-empty"><div class="empty-illustration">▧</div><strong>${esc(title)}</strong><p>${esc(detail)}</p></div></td></tr>`;}
 function navTo(v){view=v;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===`view-${v}`));document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===v));$('crumb-name').textContent=({dashboard:'Resumen general',inventory:'Inventario',moves:'Movimientos',reorder:'Reabastecimiento',equipment:'Catálogo de equipos',locations:'Mapa interactivo',settings:'Datos y respaldos'})[v]||v;render();window.scrollTo({top:0,behavior:'smooth'});}
 function render(){renderDashboard();renderTrend();renderInventory();renderMoves();renderReorder();if(view==='equipment')renderEquipment();if(view==='locations')renderStorageMap();renderSetting();refreshSupplierOptions();refreshAllTableSortHeads();renderSessionUI();}
-function renderDashboard(){let items=activeItems(),pending=sortTableRows('priority',reorderItems());$('m-total').textContent=niceNum(items.length);$('m-low').textContent=niceNum(pending.length);$('m-zero').textContent=niceNum(items.filter(x=>stockStatus(x)==='zero').length);$('m-value').textContent=money(items.reduce((a,x)=>a+x.stock*x.cost,0));$('asset-count-dash').textContent=niceNum(EQUIPMENT.length);$('mode-indicator').textContent=items.length?'BASE DE INVENTARIO LOCAL':'SIN DATOS DE STOCK';$('mode-indicator').className=items.some(x=>x.demo)?'badge-demo':'help-tag';if(items.some(x=>x.demo))$('mode-indicator').textContent='INCLUYE DATOS DEMO';$('dash-priority').innerHTML=pending.length?pending.slice(0,7).map(x=>`<tr><td><div class="sku">${esc(x.sku)}</div><div class="muted item-name" title="${esc(x.name)}">${esc(x.name)}</div></td><td class="num">${niceNum(x.stock)} ${esc(x.unit)}</td><td>${niceNum(x.min)} / ${niceNum(x.max)}</td><td>${badge(x)}</td></tr>`).join(''):emptyRow(4,'Sin materiales por reponer',items.length?'Todas las existencias están por encima del mínimo.':'Da de alta materiales para activar el seguimiento.');let groups=[['zero','Agotados','#ce4c5a'],['low','Bajo mínimo','#d39b44'],['good','En rango','#2da37f'],['high','Sobre máximo','#517cd0']];let total=items.length;let counts=Object.fromEntries(groups.map(([key])=>[key,items.filter(x=>stockStatus(x)===key).length]));$('health-bars').innerHTML=`<div class="bar-layout"><div class="bar-fraction">${groups.map(([key,,color])=>`<div style="width:${total?100*counts[key]/total:0}%;background:${color}"></div>`).join('')}</div></div><div class="stat-list">${groups.map(([key,label,color])=>`<div class="stat-line"><span><i class="dot" style="background:${color}"></i>${label}</span><b>${niceNum(counts[key])} <span class="muted">· ${total?Math.round(100*counts[key]/total):0}%</span></b></div>`).join('')}</div>`;}
+function renderDashboard(){let items=activeItems(),pending=sortTableRows('priority',reorderItems());$('m-total').textContent=niceNum(items.length);$('m-low').textContent=niceNum(pending.length);$('m-zero').textContent=niceNum(items.filter(x=>stockStatus(x)==='zero').length);$('m-value').textContent=amountWithCoverage(items,x=>x.stock*x.cost);$('asset-count-dash').textContent=niceNum(EQUIPMENT.length);$('mode-indicator').textContent=items.length?'BASE DE INVENTARIO LOCAL':'SIN DATOS DE STOCK';$('mode-indicator').className=items.some(x=>x.demo)?'badge-demo':'help-tag';if(items.some(x=>x.demo))$('mode-indicator').textContent='INCLUYE DATOS DEMO';$('dash-priority').innerHTML=pending.length?pending.slice(0,7).map(x=>`<tr><td><div class="sku">${esc(x.sku)}</div><div class="muted item-name" title="${esc(x.name)}">${esc(x.name)}</div></td><td class="num">${niceNum(x.stock)} ${esc(x.unit)}</td><td>${niceNum(x.min)} / ${niceNum(x.max)}</td><td>${badge(x)}</td></tr>`).join(''):emptyRow(4,'Sin materiales por reponer',items.length?'Todas las existencias están por encima del mínimo.':'Da de alta materiales para activar el seguimiento.');let groups=[['zero','Agotados','#ce4c5a'],['low','Bajo mínimo','#d39b44'],['good','En rango','#2da37f'],['high','Sobre máximo','#517cd0']];let total=items.length;let counts=Object.fromEntries(groups.map(([key])=>[key,items.filter(x=>stockStatus(x)===key).length]));$('health-bars').innerHTML=`<div class="bar-layout"><div class="bar-fraction">${groups.map(([key,,color])=>`<div style="width:${total?100*counts[key]/total:0}%;background:${color}"></div>`).join('')}</div></div><div class="stat-list">${groups.map(([key,label,color])=>`<div class="stat-line"><span><i class="dot" style="background:${color}"></i>${label}</span><b>${niceNum(counts[key])} <span class="muted">· ${total?Math.round(100*counts[key]/total):0}%</span></b></div>`).join('')}</div>`;}
 
 // Series for real stock flow. Never count initial imports, reconciliation adjustments or parameter edits.
 const trendPad=n=>String(n).padStart(2,'0');
@@ -827,10 +827,10 @@ function compareInventory(a,b,usage){
  else if(key==='category')v=str(a.category,b.category)||str(a.bu,b.bu);
  else if(key==='bu')v=str(a.bu,b.bu)||str(a.location||a.building,b.location||b.building);
  else if(key==='location')v=str(a.location||a.building,b.location||b.building);
- else if(key==='cost')v=num(a.cost,b.cost);
+ else if(key==='cost'){if(costKnown(a)!==costKnown(b))return costKnown(a)?-1:1;v=num(a.cost,b.cost);}
  else if(key==='stock')v=num(a.stock,b.stock);
  else if(key==='minmax')v=num(a.min,b.min)||num(a.max,b.max);
- else if(key==='consumption')v=num(usage?.get(String(a.sku).toUpperCase())?.total,usage?.get(String(b.sku).toUpperCase())?.total);
+ else if(key==='consumption')v=num(usage?.get(String(a.id))?.total,usage?.get(String(b.id))?.total);
  else if(key==='status')v=num(inventoryStatusPriority[stockStatus(a)],inventoryStatusPriority[stockStatus(b)]);
  return (direction==='desc'?-v:v)||str(a.sku,b.sku);
 }
@@ -865,14 +865,14 @@ function tcErpConsumption(){
   const fallback=Number(m.before)-Number(m.after);
   const quantity=Number.isFinite(change)?Math.abs(change):Math.max(0,Number.isFinite(fallback)?fallback:0);
   if(!quantity)continue;
-  const sku=String(m.sku).toUpperCase();
+  const sku=String(m.itemId||'');if(!sku)continue;
   let entry=result.get(sku);if(!entry){entry={values:Array(weeks).fill(0),total:0};result.set(sku,entry)}
   entry.values[week]+=quantity;entry.total+=quantity;
  }
  return result;
 }
 function tcErpSpark(item,usage){
- const entry=usage.get(String(item.sku).toUpperCase());
+ const entry=usage.get(String(item.id));
  if(!entry?.total)return '<div class="tc-spark-cell"><span class="tc-no-usage">Sin salidas</span><small>Últimas 8 semanas</small></div>';
  const data=entry.values,max=Math.max(1,...data);
  const points=data.map((v,i)=>[3+(100*i/(data.length-1)),25-(v/max)*21]);
@@ -886,7 +886,7 @@ function tcErpSummary(){
  $('tc-erp-skus').textContent=niceNum(items.length);
  $('tc-erp-reorder').textContent=niceNum(counts.zero+counts.low);
  $('tc-erp-zero').textContent=niceNum(counts.zero);
- $('tc-erp-value').textContent=money(items.reduce((sum,x)=>sum+(Number(x.stock)||0)*(Number(x.cost)||0),0));
+ $('tc-erp-value').textContent=amountWithCoverage(items,x=>x.stock*x.cost);
  const cutoff=Date.now()-30*86400000;
  const recent=db.moves.reduce((n,m)=>{
   if(m.type!=='entrada'&&m.type!=='salida')return n;
@@ -912,11 +912,11 @@ function renderInventory(){
    &&(!query||[x.sku,x.name,x.bu,x.category,x.location,x.supplier,x.department,x.notes].some(v=>String(v||'').toLowerCase().includes(query)))
  );
  matches.sort((a,b)=>compareInventory(a,b,consumption));
- $('inventory-body').innerHTML=matches.length?matches.slice(0,250).map(x=>{
+ $('inventory-body').innerHTML=matches.length?matches.map(x=>{
   const state=stockStatus(x),max=Number(x.max)||0,stock=Number(x.stock)||0;
   const filled=max>0?Math.max(0,Math.min(100,100*stock/max)):0;
   const usd=x.currency==='USD'&&Number.isFinite(Number(x.originalCost));
-  const costNote=usd?`${niceNum(x.originalCost)} USD · TC ${niceNum(x.fxRate||1)}`:'Costo registrado en MXN';
+  const costNote=!costKnown(x)?'Costo pendiente de captura':usd?`${niceNum(x.originalCost)} USD · TC ${niceNum(x.fxRate||1)}`:'Costo registrado en MXN';
   const loc=x.location||x.building||'';
   const id=esc(x.id),sku=esc(x.sku);
   return `<tr data-stock-state="${state}">
@@ -924,7 +924,7 @@ function renderInventory(){
    <td><div class="tc-erp-desc" title="${esc(x.name)}">${esc(x.name)}</div><div class="tc-erp-sub" title="${esc(x.supplier||'')}">${esc(x.supplier||'Sin proveedor')}</div></td>
    <td><div class="tc-erp-category">${esc(x.category||'Sin categoría')}</div><div class="tc-erp-sub">${esc(x.bu||'Sin BU')}</div></td>
    <td><span class="tc-erp-location ${loc?'':'is-empty'}" title="${esc(loc)}">${esc(loc||'Sin asignación')}</span></td>
-   <td><span class="tc-erp-cost">${tcErpMoney.format(Number(x.cost)||0)}</span><div class="tc-erp-sub" title="${esc(costNote)}">${esc(costNote)}</div></td>
+   <td><span class="tc-erp-cost">${costKnown(x)?tcErpMoney.format(Number(x.cost)):'Pendiente'}</span><div class="tc-erp-sub" title="${esc(costNote)}">${esc(costNote)}</div></td>
    <td><span class="tc-erp-stock">${niceNum(x.stock)} <small>${esc(x.unit||'')}</small></span></td>
    <td><span class="tc-erp-minmax">${niceNum(x.min)} / ${niceNum(x.max)}</span><span class="tc-erp-fill" aria-label="Porcentaje del stock máximo"><i style="width:${filled.toFixed(1)}%"></i></span></td>
    <td>${tcErpSpark(x,consumption)}</td>
@@ -935,11 +935,11 @@ function renderInventory(){
     <button class="btn small tc-erp-icon" data-action="archive-item" data-id="${id}" aria-label="${x.archived?'Restaurar':'Archivar'} ${sku}" title="${x.archived?'Restaurar':'Archivar'} ${sku}">${x.archived?'Restaurar':'Archivar'}</button></div></details></td>
   </tr>`;
  }).join(''):emptyRow(10,'No hay materiales para mostrar',db.items.length?'Modifica los filtros para encontrar registros.':'Crea tu primer SKU o importa una plantilla Excel.');
- $('inventory-count').textContent=`${niceNum(matches.length)} materiales${matches.length>250?' · primeros 250 visibles':''}`;
+ $('inventory-count').textContent=`${niceNum(matches.length)} materiales`;
 }
 
 function renderMoves(){let q=moveFilter.query.toLowerCase().trim();let rows=db.moves.filter(m=>(moveFilter.type==='all'||m.type===moveFilter.type)&&(!q||[m.sku,m.name,m.operator,m.ref,m.equipment,m.reason,m.terminal,m.excelAuthor,m.excelLastModifiedBy].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>b.date.localeCompare(a.date));rows=sortTableRows('moves',rows);let labels={alta:'Alta inicial',entrada:'Entrada',salida:'Salida',ajuste:'Ajuste',parametros:'Min/Max'};$('moves-body').innerHTML=rows.length?rows.slice(0,250).map(m=>`<tr><td>${niceDate(m.date)}<div class="muted code">${esc(m.id.slice(-8))}</div></td><td><div class="sku">${esc(m.sku)}</div><div class="muted item-name">${esc(m.name)}</div></td><td>${esc(labels[m.type]||m.type)}<div class="muted" title="${esc(m.reason||'')}">${esc((m.reason||'').slice(0,55))}</div></td><td class="${m.change<0?'qty-neg':'qty-pos'}">${m.change>0?'+':''}${niceNum(m.change)}</td><td class="num">${niceNum(m.before)} → ${niceNum(m.after)}</td><td>${esc(m.operator||'—')}<div class="muted">${esc(m.terminal||'')}</div></td><td>${esc(m.ref||'—')}<div class="muted" title="${esc(m.equipment||'')}">${esc((m.equipment||'').slice(0,30))}</div></td></tr>`).join(''):emptyRow(7,'No se encontraron movimientos','Registra una entrada, salida o ajuste para iniciar el historial.');$('moves-count').textContent=`${niceNum(rows.length)} movimientos${rows.length>250?' · primeros 250 visibles':''}`;}
-function renderReorder(){let arr=sortTableRows('reorder',reorderItems()),n=arr.reduce((acc,x)=>acc+Math.max(0,x.max-x.stock),0),cost=arr.reduce((acc,x)=>acc+Math.max(0,x.max-x.stock)*x.cost,0);$('r-count').textContent=niceNum(arr.length);$('r-qty').textContent=niceNum(n);$('r-cost').textContent=money(cost);$('r-zero').textContent=niceNum(arr.filter(x=>x.stock<=0).length);$('reorder-body').innerHTML=arr.length?arr.map(x=>`<tr><td><div class="sku">${esc(x.sku)}</div><div class="item-name">${esc(x.name)}</div><div class="muted">${esc(x.bu||'—')} · ${esc(x.location||'Sin ubicación')}</div></td><td class="num">${niceNum(x.stock)}</td><td>${niceNum(x.min)}</td><td>${niceNum(x.max)}</td><td><span class="num kpi-muted">${niceNum(Math.max(0,x.max-x.stock))}</span> <span class="muted">${esc(x.unit)}</span></td><td>${money((x.max-x.stock)*x.cost)}</td><td>${esc(x.supplier||'Pendiente')}</td><td>${badge(x)}</td></tr>`).join(''):emptyRow(8,'No hay solicitudes de reabastecimiento',db.items.length?'Todos los materiales están por encima de su mínimo.':'El reporte se generará cuando existan materiales con parámetros de inventario.');$('reorder-count').textContent=`${niceNum(arr.length)} partidas · ${niceNum(n)} unidades sugeridas`;}
+function renderReorder(){let arr=sortTableRows('reorder',reorderItems()),n=arr.reduce((acc,x)=>acc+Math.max(0,x.max-x.stock),0),cost=arr.reduce((acc,x)=>acc+Math.max(0,x.max-x.stock)*x.cost,0);$('r-count').textContent=niceNum(arr.length);$('r-qty').textContent=niceNum(n);$('r-cost').textContent=amountWithCoverage(arr,x=>Math.max(0,x.max-x.stock)*x.cost);$('r-zero').textContent=niceNum(arr.filter(x=>x.stock<=0).length);$('reorder-body').innerHTML=arr.length?arr.map(x=>`<tr><td><div class="sku">${esc(x.sku)}</div><div class="item-name">${esc(x.name)}</div><div class="muted">${esc(x.bu||'—')} · ${esc(x.location||'Sin ubicación')}</div></td><td class="num">${niceNum(x.stock)}</td><td>${niceNum(x.min)}</td><td>${niceNum(x.max)}</td><td><span class="num kpi-muted">${niceNum(Math.max(0,x.max-x.stock))}</span> <span class="muted">${esc(x.unit)}</span></td><td>${costKnown(x)?money((x.max-x.stock)*x.cost):'Pendiente'}</td><td>${esc(x.supplier||'Pendiente')}</td><td>${badge(x)}</td></tr>`).join(''):emptyRow(8,'No hay solicitudes de reabastecimiento',db.items.length?'Todos los materiales están por encima de su mínimo.':'El reporte se generará cuando existan materiales con parámetros de inventario.');$('reorder-count').textContent=`${niceNum(arr.length)} partidas · ${niceNum(n)} unidades sugeridas`;}
 function renderEquipment(){let q=equipmentFilter.query.toLowerCase().trim();let arr=EQUIPMENT.filter(x=>(equipmentFilter.bu==='all'||x[3]===equipmentFilter.bu)&&(!q||x.some(s=>String(s||'').toLowerCase().includes(q))));arr=sortTableRows('equipment',arr);$('asset-count').textContent=niceNum(EQUIPMENT.length);$('equipment-body').innerHTML=arr.slice(0,100).map(x=>`<tr><td><div class="sku">${esc(x[0])}</div><div class="muted">${esc(x[1])}</div></td><td><div class="item-name" title="${esc(x[2])}">${esc(x[2])}</div></td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td><td>${esc(x[6])}</td><td>${esc(x[7])}</td></tr>`).join('')||emptyRow(7,'Sin coincidencias','Prueba con otra identificación, línea o BU.');$('equip-count').textContent=`${niceNum(arr.length)} equipos${arr.length>100?' · primeros 100 visibles':''}`;}
 function renderSetting(){let n=db.items.filter(x=>x.demo).length;$('demo-info').textContent=n?`${n} materiales de demostración cargados.`:'Sin registros de prueba.';const loadButton=$('tc-demo-quickload'),clearButton=$('tc-demo-quickclear'),banner=$('tc-demo-banner');if(loadButton)loadButton.style.display=n?'none':'';if(clearButton)clearButton.style.display=n?'':'none';if(banner){banner.style.display=n?'':'none';const details=$('tc-demo-banner-detail');if(details)details.textContent=' · '+n+' materiales ficticios, 8 gavetas y movimientos simulados';}if($('last-sync'))$('last-sync').textContent=db.meta?.lastImport?`Última importación: ${niceDate(db.meta.lastImport)} · ${db.meta.lastImportFile||''}`:'Última importación: no registrada.';}
 function populateLookups(){let bu=[...new Set(EQUIPMENT.map(x=>x[3]).filter(Boolean))].sort();$('bu-options').innerHTML=bu.map(x=>`<option value="${esc(x)}"></option>`).join('');$('equip-bu').innerHTML='<option value="all">Todas las BU</option>'+bu.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('equipment-options').innerHTML=EQUIPMENT.map(x=>`<option value="${esc(x[0])}" label="${esc(x[1])} | ${esc(x[2].slice(0,48))} | ${esc(x[5])}"></option>`).join('');}
@@ -952,31 +952,31 @@ function refreshSupplierOptions(){
 function updateCostPreview(){
  const cur=$('f-currency').value,usd=cur==='USD';$('cost-label').textContent=`Costo unitario (${cur})`;
  $('fx-wrap').style.display=usd?'':'none';$('f-fx').disabled=!usd;$('f-fx').required=usd;
- const cost=Number($('f-cost').value)||0,fx=usd?Number($('f-fx').value):1;
+ const cost=$('f-cost').value===''?null:Number($('f-cost').value),fx=usd?Number($('f-fx').value):1;
  const valid=Number.isFinite(cost)&&cost>=0&&Number.isFinite(fx)&&fx>0;
- $('fx-preview').textContent=valid?new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2}).format(cost*fx)+' MXN':usd?'Captura un tipo de cambio válido':'$0.00 MXN';
+ $('fx-preview').textContent=cost===null?'Costo pendiente':valid?new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2}).format(cost*fx)+' MXN':usd?'Captura un tipo de cambio válido':'$0.00 MXN';
 }
 function openItem(id=null){
  editingId=id;const item=db.items.find(x=>x.id===id);$('item-form').reset();refreshSupplierOptions();
  $('f-id').value=id||'';$('item-title').textContent=item?'Editar material':'Nuevo material';
  $('stock-help').textContent=item?'Modifica la existencia desde Movimientos':'Se registra como movimiento de alta inicial';
  $('f-stock').disabled=!!item;$('f-sku').readOnly=!!item;
- if(item){for(const [k,v] of Object.entries({sku:item.sku,name:item.name,category:item.category,unit:item.unit,bu:item.bu,location:item.location,building:item.building,dept:item.department,supplier:item.supplier,cost:item.originalCost??item.cost,stock:item.stock,min:item.min,max:item.max,notes:item.notes}))$('f-'+k).value=v??'';
+ if(item){for(const [field,value] of [['f-unit',item.unit],['f-building',item.building]]){let el=$(field);if(value&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));}for(const [k,v] of Object.entries({sku:item.sku,name:item.name,category:item.category,unit:item.unit,bu:item.bu,location:item.location,building:item.building,dept:item.department,supplier:item.supplier,cost:item.originalCost??item.cost,stock:item.stock,min:item.min,max:item.max,notes:item.notes}))$('f-'+k).value=v??'';
    $('f-currency').value=item.currency==='USD'?'USD':'MXN';$('f-fx').value=item.currency==='USD'?(item.fxRate??''):1;
- }else{$('f-min').value='2';$('f-max').value='10';$('f-cost').value='0';$('f-stock').value='0';$('f-currency').value='MXN';$('f-fx').value='1';}
+ }else{$('f-min').value='2';$('f-max').value='10';$('f-cost').value='';$('f-stock').value='0';$('f-currency').value='MXN';$('f-fx').value='1';}
  updateCostPreview();$('item-dialog').showModal();setTimeout(()=>$('f-'+(item?'name':'sku')).focus(),25);
 }
 function valPositive(id){let n=Number($(id).value);if(!Number.isFinite(n)||n<0)throw new Error('Captura una cantidad válida no negativa.');return n;}
 function saveItem(e){
  e.preventDefault();try{
-  const currency=$('f-currency').value,originalCost=valPositive('f-cost');
+  const currency=$('f-currency').value,originalCost=$('f-cost').value===''?null:valPositive('f-cost');
   const fxRate=currency==='USD'?Number($('f-fx').value):1;
   if(!Number.isFinite(fxRate)||fxRate<=0)throw new Error('Para costos en USD debes capturar un tipo de cambio mayor que cero.');
-  const v={sku:$('f-sku').value.trim().toUpperCase(),name:$('f-name').value.trim(),category:$('f-category').value.trim(),unit:$('f-unit').value,bu:$('f-bu').value.trim(),location:$('f-location').value.trim(),building:$('f-building').value,department:$('f-dept').value.trim(),supplier:$('f-supplier').value.trim().replace(/\s+/g,' '),currency,originalCost,fxRate,cost:Number((originalCost*fxRate).toFixed(6)),min:valPositive('f-min'),max:valPositive('f-max'),notes:$('f-notes').value.trim()};
+  const v={sku:$('f-sku').value.trim().toUpperCase(),name:$('f-name').value.trim(),category:$('f-category').value.trim(),unit:$('f-unit').value,bu:$('f-bu').value.trim(),location:$('f-location').value.trim(),building:$('f-building').value,department:$('f-dept').value.trim(),supplier:$('f-supplier').value.trim().replace(/\s+/g,' '),currency,originalCost,fxRate,cost:originalCost===null?null:Number((originalCost*fxRate).toFixed(6)),min:valPositive('f-min'),max:valPositive('f-max'),notes:$('f-notes').value.trim()};
   if(v.supplier){const match=db.items.find(x=>String(x.supplier||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es-MX')===v.supplier.toLocaleLowerCase('es-MX'));if(match)v.supplier=String(match.supplier).trim().replace(/\s+/g,' ');}
   if(!v.sku||!v.name)throw new Error('SKU y descripción son obligatorios.');
   if(v.max<=0||v.min>v.max)throw new Error('El máximo debe ser mayor que 0 y no menor al mínimo.');
-  const id=editingId;if(!id&&db.items.some(x=>x.sku===v.sku))throw new Error('Ya existe un material con ese SKU.');
+  const id=editingId;if(db.items.some(x=>x.id!==id&&inventoryIdentity(x)===inventoryIdentity(v)))throw new Error('Ya existe un registro para ese material y ubicación.');
   const stock=id?0:valPositive('f-stock'),old=db.items.find(x=>x.id===id),newId=id||uid();
   const success=mutate(()=>{if(old){let prev={min:old.min,max:old.max};Object.assign(old,v,{updatedAt:now()});
    if(prev.min!==v.min||prev.max!==v.max)db.moves.push({id:uid(),date:now(),itemId:old.id,sku:old.sku,name:old.name,type:'parametros',change:0,before:old.stock,after:old.stock,operator:'Edición local',ref:'',equipment:'',reason:`Cambio de niveles: mínimo ${prev.min} → ${v.min}; máximo ${prev.max} → ${v.max}`});
@@ -984,7 +984,7 @@ function saveItem(e){
   if(success){$('item-dialog').close();navTo('inventory');}
  }catch(err){alert(err.message);}
 }
-function openMove(id=null,type=null){let items=activeItems().slice().sort((a,b)=>a.sku.localeCompare(b.sku));if(!items.length){alert('Primero debes dar de alta un material activo.');return;}$('move-form').reset();$('m-item').innerHTML=items.map(x=>`<option value="${esc(x.id)}">${esc(x.sku)} | ${esc(x.name)}</option>`).join('');$('m-item').value=id&&items.some(x=>x.id===id)?id:items[0].id;$('m-type').value=type||'entrada';$('m-user').value=window.ToolCribIdentity?.responsible()||localStorage.getItem('toolcrib_last_user')||'';updateMovePreview();$('move-dialog').showModal();}
+function openMove(id=null,type=null){let items=activeItems().slice().sort((a,b)=>a.sku.localeCompare(b.sku));if(!items.length){alert('Primero debes dar de alta un material activo.');return;}$('move-form').reset();$('m-item').innerHTML=items.map(x=>`<option value="${esc(x.id)}">${esc(x.sku)} | ${esc(x.name)} | ${esc(x.location||'Sin ubicación')}</option>`).join('');$('m-item').value=id&&items.some(x=>x.id===id)?id:items[0].id;$('m-type').value=type||'entrada';$('m-user').value=window.ToolCribIdentity?.responsible()||localStorage.getItem('toolcrib_last_user')||'';updateMovePreview();$('move-dialog').showModal();}
 function updateMovePreview(){let x=db.items.find(i=>i.id===$('m-item').value),type=$('m-type').value,q=Number($('m-qty').value)||0;if(!x){$('move-preview').textContent='Selecciona un material.';return;}$('m-qty-label').textContent=type==='ajuste'?'Nuevo stock físico *':'Cantidad *';let target=type==='entrada'?x.stock+q:type==='salida'?x.stock-q:q;let result=target<0?'<span class="error-text">Stock negativo: operación no permitida.</span>':`<span class="big-number">${niceNum(target)}</span> ${esc(x.unit)} ${target<=x.min?'<span class="pill low">En alerta de reposición</span>':target>x.max?'<span class="pill high">Supera máximo</span>':''}`;$('move-preview').innerHTML=`Stock actual: <b>${niceNum(x.stock)} ${esc(x.unit)}</b> · Mín: ${niceNum(x.min)} / Máx: ${niceNum(x.max)}<div style="margin-top:9px">Stock resultante: ${result}</div>`;}
 function saveMovement(e){e.preventDefault();try{let x=db.items.find(i=>i.id===$('m-item').value),type=$('m-type').value,q=valPositive('m-qty'),user=$('m-user').value.trim(),reason=$('m-reason').value.trim();if(!x||x.archived)throw new Error('Selecciona un material activo.');if(!user||!reason)throw new Error('Responsable y motivo son obligatorios.');if(q<=0&&type!=='ajuste')throw new Error('La cantidad debe ser mayor que cero.');let previous=Number(x.stock),target=type==='entrada'?previous+q:type==='salida'?previous-q:q;if(target<0)throw new Error('No puedes retirar más material del disponible.');if(type==='ajuste'&&target===previous)throw new Error('El conteo físico coincide con el stock actual; no hay ajuste que registrar.');let equip=$('m-equipment').value.trim();if(equip&&!EQUIPMENT.some(a=>a[0]===equip||a[1]===equip))throw new Error('El ID de equipo no existe en el catálogo. Deja el campo vacío si no aplica.');let rec={id:uid(),date:now(),itemId:x.id,sku:x.sku,name:x.name,type,change:target-previous,before:previous,after:target,operator:user,ref:$('m-ref').value.trim(),equipment:equip,reason,...(window.ToolCribIdentity?.audit(user)||{})};let success=mutate(()=>{x.stock=target;x.updatedAt=rec.date;db.moves.push(rec);});if(success){try{localStorage.setItem('toolcrib_last_user',user);window.ToolCribIdentity?.remember(user);}catch(_){}$('move-dialog').close();navTo('moves');}}catch(err){alert(err.message);}}
 function archiveItem(id){let x=db.items.find(a=>a.id===id);if(!x)return;if(!confirm(x.archived?`¿Restaurar ${x.sku} al inventario activo?`:`¿Archivar ${x.sku}? Sus movimientos seguirán guardados.`))return;mutate(()=>{x.archived=!x.archived;x.updatedAt=now();db.moves.push({id:uid(),date:now(),itemId:x.id,sku:x.sku,name:x.name,type:'parametros',change:0,before:x.stock,after:x.stock,operator:'Edición local',ref:'',equipment:'',reason:x.archived?'SKU archivado':'SKU reactivado'});});}
@@ -1590,16 +1590,16 @@ async function writeExcel(sheets,filename){if(!window.JSZip)throw Error('No fue 
  let blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5},mimeType:XLSX_MIME});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function inventorySheet(){let items=[...db.items].sort((a,b)=>a.sku.localeCompare(b.sku)),headers=['SKU','Descripcion','Categoria','Unidad','BU','Edificio','Departamento','Ubicacion','Stock','Minimo','Maximo','Reabastecer','Costo_MXN','Valor_MXN','Proveedor','Estado','Archivado','Notas','Fecha_Actualizacion','Moneda','Costo_Original','Tipo_Cambio_MXN'];
- let rows=items.map((x,i)=>{let r=i+2,status=statusLabel[stockStatus(x)]||'En rango';return [x.sku,x.name,x.category,x.unit,x.bu,x.building,x.department,x.location,Number(x.stock),Number(x.min),Number(x.max),{formula:`IF(Q${r}="Si",0,IF(I${r}<=J${r},MAX(0,K${r}-I${r}),0))`,cached:x.archived?0:x.stock<=x.min?Math.max(0,x.max-x.stock):0},Number(x.cost),{formula:`I${r}*M${r}`,cached:Number(x.stock)*Number(x.cost)},x.supplier,{formula:`IF(Q${r}="Si","Archivado",IF(I${r}<=0,"Agotado",IF(I${r}<=J${r},"Bajo mínimo",IF(I${r}>K${r},"Sobre máximo","En rango"))))`,cached:status},x.archived?'Si':'No',x.notes||'',x.updatedAt||'',x.currency==='USD'?'USD':'MXN',Number(x.originalCost??x.cost),Number(x.currency==='USD'?(x.fxRate||1):1)];});
+ let rows=items.map((x,i)=>{let r=i+2,status=statusLabel[stockStatus(x)]||'En rango';return [x.sku,x.name,x.category,x.unit,x.bu,x.building,x.department,x.location,Number(x.stock),Number(x.min),Number(x.max),{formula:`IF(Q${r}="Si",0,IF(I${r}<=J${r},MAX(0,K${r}-I${r}),0))`,cached:x.archived?0:x.stock<=x.min?Math.max(0,x.max-x.stock):0},costKnown(x)?Number(x.cost):null,costKnown(x)?{formula:`I${r}*M${r}`,cached:Number(x.stock)*Number(x.cost)}:null,x.supplier,{formula:`IF(Q${r}="Si","Archivado",IF(I${r}<=0,"Agotado",IF(I${r}<=J${r},"Bajo mínimo",IF(I${r}>K${r},"Sobre máximo","En rango"))))`,cached:status},x.archived?'Si':'No',x.notes||'',x.updatedAt||'',x.currency==='USD'?'USD':'MXN',costKnown(x)?Number(x.originalCost??x.cost):null,Number(x.currency==='USD'?(x.fxRate||1):1)];});
  return {name:'Inventario',headers,rows,widths:[22,38,22,14,18,14,20,24,13,13,13,16,16,18,27,19,15,38,25,13,18,20],style:(i,c)=>c===15?(stockStatus(items[i])==='zero'?4:stockStatus(items[i])==='low'?5:stockStatus(items[i])==='good'?6:0):([8,9,10,11].includes(c)?3:[12,13,20,21].includes(c)?2:0)};
 }
 function reorderSheet(){let arr=reorderItems(),headers=['SKU','Descripcion','BU','Unidad','Stock','Minimo','Maximo','Cantidad_Sugerida','Costo_Unitario_MXN','Importe_Estimado_MXN','Proveedor','Prioridad','Ubicacion','Moneda','Costo_Original','Tipo_Cambio_MXN'];
- return {name:'Reabastecimiento',headers,rows:arr.map((x,i)=>{let r=i+2,q=Math.max(0,x.max-x.stock);return [x.sku,x.name,x.bu,x.unit,x.stock,x.min,x.max,{formula:`MAX(0,G${r}-E${r})`,cached:q},x.cost,{formula:`H${r}*I${r}`,cached:q*x.cost},x.supplier,x.stock<=0?'CRÍTICO / SIN STOCK':'BAJO MÍNIMO',x.location,x.currency==='USD'?'USD':'MXN',Number(x.originalCost??x.cost),Number(x.currency==='USD'?(x.fxRate||1):1)];}),widths:[23,39,18,12,12,12,12,20,22,24,26,23,25,13,19,21],style:(i,c)=>c===11?(arr[i].stock<=0?4:5):([4,5,6,7].includes(c)?3:[8,9,14,15].includes(c)?2:0)};
+ return {name:'Reabastecimiento',headers,rows:arr.map((x,i)=>{let r=i+2,q=Math.max(0,x.max-x.stock);return [x.sku,x.name,x.bu,x.unit,x.stock,x.min,x.max,{formula:`MAX(0,G${r}-E${r})`,cached:q},costKnown(x)?x.cost:null,costKnown(x)?{formula:`H${r}*I${r}`,cached:q*x.cost}:null,x.supplier,x.stock<=0?'CRÍTICO / SIN STOCK':'BAJO MÍNIMO',x.location,x.currency==='USD'?'USD':'MXN',costKnown(x)?Number(x.originalCost??x.cost):null,Number(x.currency==='USD'?(x.fxRate||1):1)];}),widths:[23,39,18,12,12,12,12,20,22,24,26,23,25,13,19,21],style:(i,c)=>c===11?(arr[i].stock<=0?4:5):([4,5,6,7].includes(c)?3:[8,9,14,15].includes(c)?2:0)};
 }
 function movesSheet(){return {name:'Movimientos',headers:['Fecha','Movimiento_ID','SKU','Descripcion','Tipo','Cambio','Antes','Despues','Responsable','Referencia_WO','ID_Equipo','Motivo'],rows:[...db.moves].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>[x.date,x.id,x.sku,x.name,x.type,x.change,x.before,x.after,x.operator,x.ref,x.equipment,x.reason]),widths:[25,29,24,42,17,13,12,12,25,24,22,55],style:(i,c)=>[5,6,7].includes(c)?3:0};}
 function summarySheet(){let items=activeItems(),r=reorderItems(),all=items.length,low=r.length,zero=items.filter(x=>x.stock<=0).length,over=items.filter(x=>x.stock>x.max).length,valor=items.reduce((t,x)=>t+x.stock*x.cost,0),importe=r.reduce((t,x)=>t+(x.max-x.stock)*x.cost,0),qty=r.reduce((t,x)=>t+Math.max(0,x.max-x.stock),0),movs=db.moves.length,last=db.meta?.lastImport?niceDate(db.meta.lastImport):'Sin importación',max=Math.max(2,db.items.length+1);
- let metrics=[['Materiales activos',{formula:`COUNTIF(Inventario!Q2:Q${max},"No")`,cached:all},'SKU disponibles en el inventario'],['Por reabastecer',{formula:`COUNTIF(Inventario!P2:P${max},"Agotado")+COUNTIF(Inventario!P2:P${max},"Bajo mínimo")`,cached:low},'Existencia menor o igual al mínimo'],['Sin existencias',{formula:`COUNTIF(Inventario!P2:P${max},"Agotado")`,cached:zero},'Stock actual = 0'],['Sobre stock máximo',{formula:`COUNTIF(Inventario!P2:P${max},"Sobre máximo")`,cached:over},'Stock mayor que máximo'],['Valor inventario (MXN)',{formula:`SUMIF(Inventario!Q2:Q${max},"No",Inventario!N2:N${max})`,cached:valor},'Estimado con costos capturados'],['Cantidad sugerida a comprar',{formula:`SUM(Inventario!L2:L${max})`,cached:qty},'Unidades para regresar al máximo'],['Importe de reposición (MXN)',{formula:`SUM(Reabastecimiento!J2:J${Math.max(2,r.length+1)})`,cached:importe},'Estimado de solicitud'],['Movimientos registrados',{formula:`COUNTA(Movimientos!B2:B${Math.max(2,movs+1)})`,cached:movs},'Historial del inventario local'],['Generación del reporte',new Date().toLocaleString('es-MX'),'Generado desde la computadora del Tool Crib'],['Última importación',last,db.meta?.lastImportFile||'Sin archivo importado'],['Alcance','FJZ / Tool Crib','Reporte de consulta: no sustituye el respaldo JSON']];
- return {name:'Resumen',headers:['Indicador','Valor','Descripción / criterio'],rows:metrics,widths:[33,30,65],style:(i,c)=>c===1&&[4,6].includes(i)?2:c===0?6:0,noFilter:true};
+ let metrics=[['Materiales activos',{formula:`COUNTIF(Inventario!Q2:Q${max},"No")`,cached:all},'SKU disponibles en el inventario'],['Por reabastecer',{formula:`COUNTIF(Inventario!P2:P${max},"Agotado")+COUNTIF(Inventario!P2:P${max},"Bajo mínimo")`,cached:low},'Existencia menor o igual al mínimo'],['Sin existencias',{formula:`COUNTIF(Inventario!P2:P${max},"Agotado")`,cached:zero},'Stock actual = 0'],['Sobre stock máximo',{formula:`COUNTIF(Inventario!P2:P${max},"Sobre máximo")`,cached:over},'Stock mayor que máximo'],['Registros sin costo',items.filter(x=>!costKnown(x)).length,'Pendientes de captura; no equivalen a costo cero'],['Valor inventario (MXN)',{formula:`SUMIF(Inventario!Q2:Q${max},"No",Inventario!N2:N${max})`,cached:valor},'Estimado parcial; no incluye costos pendientes'],['Cantidad sugerida a comprar',{formula:`SUM(Inventario!L2:L${max})`,cached:qty},'Unidades para regresar al máximo'],['Importe de reposición (MXN)',{formula:`SUM(Reabastecimiento!J2:J${Math.max(2,r.length+1)})`,cached:importe},'Estimado parcial; no incluye costos pendientes'],['Movimientos registrados',{formula:`COUNTA(Movimientos!B2:B${Math.max(2,movs+1)})`,cached:movs},'Historial del inventario local'],['Generación del reporte',new Date().toLocaleString('es-MX'),'Generado desde la computadora del Tool Crib'],['Última importación',last,db.meta?.lastImportFile||'Sin archivo importado'],['Alcance','FJZ / Tool Crib','Reporte de consulta: no sustituye el respaldo JSON']];
+ return {name:'Resumen',headers:['Indicador','Valor','Descripción / criterio'],rows:metrics,widths:[33,30,65],style:(i,c)=>c===1&&[5,7].includes(i)?2:c===0?6:0,noFilter:true};
 }
 function byBUSheet(){let items=activeItems(),bu=[...new Set(items.map(x=>x.bu||'Sin BU'))].sort(),end=Math.max(2,db.items.length+1);return {name:'Indicadores BU',headers:['BU','Materiales','Agotados','Por_reabastecer','Valor_MXN','Importe_reposicion_MXN'],rows:bu.map((b,i)=>{const criterion=b==='Sin BU'?'""':`A${i+2}`;return [b,{formula:`COUNTIFS(Inventario!E2:E${end},${criterion},Inventario!Q2:Q${end},"No")`,cached:items.filter(x=>(x.bu||'Sin BU')===b).length},{formula:`COUNTIFS(Inventario!E2:E${end},${criterion},Inventario!P2:P${end},"Agotado")`,cached:items.filter(x=>(x.bu||'Sin BU')===b&&x.stock===0).length},{formula:`COUNTIFS(Inventario!E2:E${end},${criterion},Inventario!P2:P${end},"Bajo mínimo")+COUNTIFS(Inventario!E2:E${end},${criterion},Inventario!P2:P${end},"Agotado")`,cached:items.filter(x=>(x.bu||'Sin BU')===b&&x.stock<=x.min).length},{formula:`SUMIFS(Inventario!N2:N${end},Inventario!E2:E${end},${criterion},Inventario!Q2:Q${end},"No")`,cached:items.filter(x=>(x.bu||'Sin BU')===b).reduce((t,x)=>t+x.stock*x.cost,0)},{formula:`SUMIFS(Reabastecimiento!J2:J${Math.max(2,reorderItems().length+1)},Reabastecimiento!C2:C${Math.max(2,reorderItems().length+1)},${criterion})`,cached:items.filter(x=>(x.bu||'Sin BU')===b&&x.stock<=x.min).reduce((t,x)=>t+(x.max-x.stock)*x.cost,0)}];}),widths:[24,19,17,22,23,29],style:(i,c)=>c>=4?2:c>0?3:0};}
 async function exportManagerXLSX(){try{await writeExcel([summarySheet(),inventorySheet(),reorderSheet(),movesSheet(),byBUSheet(),trendExportSheet()],`ToolCrib_FJZ_Reporte_Gerencia_${excelStamp()}.xlsx`);}catch(e){alert('Error exportando Excel: '+e.message);}}
@@ -1609,10 +1609,10 @@ async function exportReorderXLSX(){try{await writeExcel([reorderSheet()],`ToolCr
 async function exportTemplateXLSX(){try{await writeExcel([
  {name:'Inventario',headers:['SKU','Descripcion','Categoria','Unidad','BU','Edificio','Departamento','Ubicacion','Stock','Minimo','Maximo','Costo_MXN','Proveedor','Notas','Moneda','Costo_Original','Tipo_Cambio_MXN'],rows:[],widths:[22,37,22,13,17,15,20,24,13,13,13,16,26,37,14,18,20]},
  {name:'Instrucciones',headers:['Campo','Instruccion'],rows:[
- ['SKU','Obligatorio; número de parte único.'],['Descripcion','Obligatoria.'],['Minimo','Obligatorio y menor o igual que Maximo.'],['Maximo','Obligatorio y mayor que 0.'],['Stock','Existencia física actual; si está vacío, un SKU nuevo inicia en 0.'],
+ ['SKU','Obligatorio; acepta electro val. Repetidos se distinguen por BU, edificio, departamento y ubicación; S/N también por descripción.'],['Descripcion','Obligatoria.'],['Minimo','Obligatorio y menor o igual que Maximo.'],['Maximo','Obligatorio y mayor que 0.'],['Stock','Existencia física actual; si está vacío, un SKU nuevo inicia en 0.'],
  ['Proveedor','Nombre del proveedor; al importar aparecerá como sugerencia en Nuevo material.'],['Moneda','MXN o USD. Si está vacía, se interpreta MXN para materiales nuevos.'],['Costo_Original','Precio en la moneda elegida. Para USD, capturar aquí el precio en dólares.'],
  ['Tipo_Cambio_MXN','MXN por 1 USD; obligatorio si se captura un costo en USD.'],['Costo_MXN','Costo unitario equivalente en pesos; se calcula automáticamente con costo USD por TC. Para pesos se puede ingresar directo aquí.'],
- ['Reimportar','Importar en Datos y respaldos; revisar las diferencias por SKU antes de aplicar.'],['Respaldo','El XLSX no almacena movimientos históricos. Descargar respaldo JSON al cierre del turno.']],widths:[24,100]}
+ ['Reimportar','Importar en Datos y respaldos; revisar las diferencias por registro antes de aplicar. Las ubicaciones nuevas se agregan; no se eliminan registros ausentes.'],['Respaldo','El XLSX no almacena movimientos históricos. Descargar respaldo JSON al cierre del turno.']],widths:[24,100]}
  ],`ToolCrib_FJZ_Plantilla_Importacion.xlsx`);}catch(e){alert('Error generando plantilla: '+e.message);}}
 // Excel import: read only .xlsx ZIP/XML, CSV and legacy .xls formatted as an HTML table.
 function getXML(xml,name){let matches=xml.getElementsByTagNameNS('*',name);return matches.length?[...matches]:[...xml.getElementsByTagName(name)];}
@@ -1631,8 +1631,8 @@ async function readExcelXLSX(file){let zip=await JSZip.loadAsync(await file.arra
  }
  throw Error('No se encontró una hoja de inventario válida. '+failures.slice(0,3).join(' | '));
 }
-function findHeaderIndex(rows){for(let i=0;i<Math.min(rows.length,30);i++){let h=(rows[i]||[]).map(normalize),f=(...p)=>p.some(a=>h.includes(normalize(a)));if(f('SKU','Part Number','NoParte')&&f('Descripcion','Nombre','Material')&&f('Minimo','StockMinimo')&&f('Maximo','StockMaximo'))return i;}return -1;}
-function rowObj(headers,row){let get=(...aliases)=>{let ix=headers.findIndex(h=>aliases.some(a=>h===normalize(a)));return ix<0?'':String(row[ix]??'').trim();};let sku=get('SKU','Part Number','Part No','PartNumber','NoParte','NumeroDeParte','Codigo').toUpperCase();if(!sku)return null;
+function findHeaderIndex(rows){for(let i=0;i<Math.min(rows.length,30);i++){let h=(rows[i]||[]).map(normalize),f=(...p)=>p.some(a=>h.includes(normalize(a)));if(f('SKU','Part Number','NoParte','electro val','Codigo','NumeroDeParte','Part No')&&f('Descripcion','Nombre','Material')&&f('Minimo','StockMinimo')&&f('Maximo','StockMaximo'))return i;}return -1;}
+function rowObj(headers,row){let get=(...aliases)=>{let ix=headers.findIndex(h=>aliases.some(a=>h===normalize(a)));return ix<0?'':String(row[ix]??'').trim();};let sku=get('SKU','Part Number','Part No','PartNumber','NoParte','NumeroDeParte','Codigo','electro val').toUpperCase();if(!sku)throw Error('Número de parte vacío (usar S/N si no existe código)');
  let name=get('Descripcion','Description','Nombre','NombreDelMaterial','Material'),min=numVal(get('Minimo','StockMinimo','Min','Minimum')),max=numVal(get('Maximo','StockMaximo','Max','Maximum')),st=get('Stock','Existencia','ExistenciaActual','Cantidad','Quantity');
  let costMXN=get('Costo_MXN','Costo','CostoUnitario','PrecioUnitario'),native=get('Costo_Original','CostoOrigen','Costo_USD','PrecioMonedaOriginal'),currencyInput=get('Moneda','Currency'),rateInput=get('Tipo_Cambio_MXN','TipoCambio','TC','ExchangeRate');
  let currency=currencyInput?currencyInput.toUpperCase():null;
@@ -1651,6 +1651,19 @@ function rowObj(headers,row){let get=(...aliases)=>{let ix=headers.findIndex(h=>
  if(!name)throw Error('Descripción vacía');if(max<=0||min>max)throw Error('Stock mínimo y máximo incorrectos');
  return {sku,name,min,max,stock:st===''?null:numVal(st),cost,currency,originalCost,fxRate,category:get('Categoria','Category'),unit:get('Unidad','UnidadDeMedida','UOM'),supplier:get('Proveedor','Supplier'),bu:get('BU','BusinessUnit'),building:get('Edificio','Building'),department:get('Departamento','Department'),location:get('Ubicacion','Localizacion','Location'),notes:get('Notas','Observaciones','Notes')};
 }
+// SKU is the source part number; id remains the immutable local record identifier.
+function inventoryIdentity(x){
+ const canonical=v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase();
+ const sku=canonical(x.sku),unnumbered=['S/N','SN','SIN NUMERO','SIN NÚMERO','N/A'].includes(sku);
+ const pos=storageParseCabinet(x.location),place=pos?pos.cabinet+' / '+pos.drawer+' / '+pos.slot:canonical(x.location);
+ return JSON.stringify([sku,canonical(x.bu),canonical(x.building),canonical(x.department),place,unnumbered?canonical(x.name):'']);
+}
+function costKnown(x){return x.cost!==null&&x.cost!==undefined&&x.cost!==''&&Number.isFinite(Number(x.cost));}
+function amountWithCoverage(items,amount){
+ const known=items.filter(costKnown);
+ if(items.length&&!known.length)return 'Pendiente';
+ return money(known.reduce((sum,x)=>sum+amount(x),0))+(known.length<items.length?' (parcial)':'');
+}
 let stagedImport=null;
 function importPreviewDiff(item,rec){
  const keys=['name','min','max','stock','cost','currency','originalCost','fxRate','category','unit','supplier','bu','building','department','location','notes'],changes={};
@@ -1658,23 +1671,51 @@ function importPreviewDiff(item,rec){
   if(['name','category','unit','supplier','bu','building','department','location','notes'].includes(k)&&v==='')continue;
   const oldVal=k==='currency'?(item.currency||'MXN'):k==='originalCost'?(item.originalCost??item.cost):k==='fxRate'?(item.fxRate??1):item[k];
   if(['stock','min','max','cost','originalCost','fxRate'].includes(k)){
-   if(Math.abs(Number(oldVal)-Number(v))>0.000001)changes[k]=[oldVal,v];
+   if(oldVal===null||oldVal===undefined||Math.abs(Number(oldVal)-Number(v))>0.000001)changes[k]=[oldVal,v];
   }else if(String(oldVal||'')!==String(v))changes[k]=[oldVal,v];
  }return changes;
 }
-function buildImportPreview(rows,fileName){let headerAt=findHeaderIndex(rows);if(headerAt<0)throw Error('No se hallaron encabezados SKU, Descripcion, Minimo y Maximo.');let headers=rows[headerAt].map(normalize),catalog=new Map(db.items.map(x=>[x.sku.toUpperCase(),x])),seen=new Set(),added=[],updates=[],unchanged=0,errors=[];
- for(let i=headerAt+1;i<rows.length;i++){let row=rows[i];if(!row||!row.some(v=>String(v??'').trim()))continue;try{let rec=rowObj(headers,row);if(!rec)continue;if(seen.has(rec.sku))throw Error('SKU duplicado en el archivo: '+rec.sku);seen.add(rec.sku);let x=catalog.get(rec.sku);if(x){if(rec.currency===null&&rec.cost!==null&&x.currency==='USD'){rec.currency='USD';rec.fxRate=x.fxRate??1;rec.originalCost=Number((rec.cost/rec.fxRate).toFixed(6));}let changes=importPreviewDiff(x,rec);if(Object.keys(changes).length)updates.push({id:x.id,sku:rec.sku,rec,changes});else unchanged++;}else{if(rec.stock===null)rec.stock=0;if(rec.cost===null)rec.cost=0;if(!rec.currency)rec.currency='MXN';if(rec.originalCost===null)rec.originalCost=rec.cost;if(rec.fxRate===null)rec.fxRate=1;added.push(rec);}}catch(e){errors.push(`Fila ${i+1}: ${e.message}`);}}
- if(!added.length&&!updates.length&&!unchanged&&!errors.length)throw Error('El archivo no contiene registros de inventario.');return {fileName,added,updates,unchanged,errors};}
+function buildImportPreview(rows,fileName){
+ const headerAt=findHeaderIndex(rows);if(headerAt<0)throw Error('No se hallaron encabezados SKU / electro val, Descripcion, Minimo y Maximo.');
+ const headers=rows[headerAt].map(normalize),catalog=new Map(),seen=new Map(),added=[],updates=[],errors=[],records=[];let unchanged=0;
+ for(const x of db.items){const key=inventoryIdentity(x);if(!catalog.has(key))catalog.set(key,[]);catalog.get(key).push(x);}
+ for(let i=headerAt+1;i<rows.length;i++){
+  const row=rows[i];if(!row||!row.some(v=>String(v??'').trim()))continue;
+  try{const rec=rowObj(headers,row),key=inventoryIdentity(rec);records.push({rec,key,line:i+1});seen.set(key,(seen.get(key)||0)+1);}
+  catch(e){errors.push('Fila '+(i+1)+': '+e.message);}
+ }
+ for(const {rec,key,line} of records){
+  try{
+   if(seen.get(key)>1)throw Error('Identidad duplicada: '+rec.sku+' / '+rec.location+'; revisa los registros antes de importar.');
+   const matches=catalog.get(key)||[];
+   if(matches.length>1)throw Error('Identidad ambigua en el inventario local: '+rec.sku+' / '+rec.location);
+   const x=matches[0];
+   if(x){
+    if(rec.currency===null&&rec.cost!==null&&x.currency==='USD'){rec.currency='USD';rec.fxRate=x.fxRate??1;rec.originalCost=Number((rec.cost/rec.fxRate).toFixed(6));}
+    const changes=importPreviewDiff(x,rec);
+    if(Object.keys(changes).length)updates.push({id:x.id,sku:rec.sku,rec,changes});else unchanged++;
+   }else{
+    if(rec.stock===null)rec.stock=0;
+    if(!rec.currency)rec.currency='MXN';
+    if(rec.originalCost===null&&rec.cost!==null)rec.originalCost=rec.cost;
+    if(rec.fxRate===null)rec.fxRate=1;
+    added.push(rec);
+   }
+  }catch(e){errors.push('Fila '+line+': '+e.message);}
+ }
+ if(!added.length&&!updates.length&&!unchanged&&!errors.length)throw Error('El archivo no contiene registros de inventario.');
+ const locationWarnings=records.filter(({rec})=>/^GAV/i.test(rec.location)&&!storageParseCabinet(rec.location)).map(({rec,line})=>'Fila '+line+': ubicación de gaveta por validar — '+rec.location);return {fileName,added,updates,unchanged,errors,locationWarnings};
+}
 async function handleImportLatest(e){let file=e.target.files[0];e.target.value='';if(!file)return;try{let rows,ext=file.name.toLowerCase();if(ext.endsWith('.xlsx'))rows=await readExcelXLSX(file);else{let text=await file.text();if(/<table[\s>]/i.test(text.slice(0,15000)))rows=readHTMLTable(text);else if(ext.endsWith('.xls'))throw Error('Este .xls es binario; ábrelo en Excel y guárdalo como .xlsx o CSV.');else rows=parseCSV(text);}
  stagedImport=buildImportPreview(rows,file.name);$('sync-mode').value='sync';$('sync-operator').value=localStorage.getItem('toolcrib_last_user')||'';renderImportPreview();$('sync-dialog').showModal();}catch(err){alert('No se pudo preparar la importación: '+err.message);}}
 function renderImportPreview(){if(!stagedImport)return;let z=stagedImport,mode=$('sync-mode').value,show=mode==='new'?[]:z.updates,stockChanges=show.filter(x=>Object.hasOwn(x.changes,'stock')).length;
- $('sync-overview').innerHTML=`<strong>Archivo:</strong> ${esc(z.fileName)}<div style="margin-top:8px"><b>${z.added.length}</b> SKU nuevos · <b>${show.length}</b> SKU con cambios · <b>${stockChanges}</b> diferencias de existencia · <b>${z.unchanged}</b> sin cambios · <b>${z.errors.length}</b> filas con error</div>`;
- let details=[...z.added.slice(0,5).map(x=>`<div class="sync-line"><b>NUEVO</b> ${esc(x.sku)} · ${esc(x.name)} · stock ${niceNum(x.stock)}</div>`),...show.slice(0,12).map(x=>`<div class="sync-line"><b>ACTUALIZAR</b> ${esc(x.sku)} · ${Object.entries(x.changes).map(([k,[a,b]])=>esc(`${k}: ${a??'—'} → ${b??'—'}`)).join(' · ')}</div>`),...z.errors.slice(0,5).map(x=>`<div class="sync-line" style="color:#b03745"><b>ERROR</b> ${esc(x)}</div>`)];$('sync-detail').innerHTML=details.join('')||'<div class="sync-line">No hay cambios que aplicar.</div>';
+ $('sync-overview').innerHTML=`<strong>Archivo:</strong> ${esc(z.fileName)}<div style="margin-top:8px"><b>${z.added.length}</b> registros nuevos · <b>${show.length}</b> registros con cambios · <b>${stockChanges}</b> diferencias de existencia · <b>${z.unchanged}</b> sin cambios · <b>${z.errors.length}</b> filas con error · <b>${(z.locationWarnings||[]).length}</b> ubicaciones de gaveta por validar</div>`;
+ let details=[...z.added.slice(0,5).map(x=>`<div class="sync-line"><b>NUEVO</b> ${esc(x.sku)} · ${esc(x.name)} · ${esc(x.location||'Sin ubicación')} · stock ${niceNum(x.stock)}</div>`),...show.slice(0,12).map(x=>`<div class="sync-line"><b>ACTUALIZAR</b> ${esc(x.sku)} · ${esc(x.rec.location||'Sin ubicación')} · ${Object.entries(x.changes).map(([k,[a,b]])=>esc(`${k}: ${a??'—'} → ${b??'—'}`)).join(' · ')}</div>`),...z.errors.slice(0,5).map(x=>`<div class="sync-line" style="color:#b03745"><b>ERROR</b> ${esc(x)}</div>`),...(z.locationWarnings||[]).slice(0,10).map(x=>`<div class="sync-line"><b>VALIDAR UBICACIÓN</b> ${esc(x)}</div>`)];$('sync-detail').innerHTML=details.join('')||'<div class="sync-line">No hay cambios que aplicar.</div>';
  $('sync-apply').disabled=!z.added.length&&!show.length;
 }
 function applyImportPreview(){if(!stagedImport)return;let operator=$('sync-operator').value.trim();if(!operator){alert('Captura responsable de la importación.');$('sync-operator').focus();return;}
  let z=stagedImport,mode=$('sync-mode').value,updates=mode==='new'?[]:z.updates,adjustments=updates.filter(x=>Object.hasOwn(x.changes,'stock')).length;
- if(!confirm(`Se agregarán ${z.added.length} SKU y actualizarán ${updates.length} SKU (${adjustments} ajustes de stock). Se guardará el historial sin borrarlo. ¿Aplicar?`))return;
+ if(!confirm(`Se agregarán ${z.added.length} registros y actualizarán ${updates.length} registros (${adjustments} ajustes de stock). Las filas con error no se importan y los registros ausentes no se eliminan. Se guardará el historial. ¿Aplicar?`))return;
  // Automatically create a full pre-sync backup for error recovery (also available manually).
  if(db.items.length||db.moves.length)backup();
  let stamp=now();let ok=mutate(()=>{for(let v of z.added){let id=uid(),item={...v,id,archived:false,demo:false,createdAt:stamp,updatedAt:stamp};db.items.push(item);db.moves.push({id:uid(),date:stamp,itemId:id,sku:item.sku,name:item.name,type:'alta',change:item.stock,before:0,after:item.stock,operator,ref:z.fileName,equipment:'',reason:'Alta inicial desde Excel importado'});}
@@ -1710,11 +1751,10 @@ const storageCollator=new Intl.Collator('es-MX',{numeric:true,sensitivity:'base'
 const storageDrawers='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const storageKey=x=>String(x||'').trim().replace(/\s+/g,' ').toUpperCase();
 function storageParseCabinet(location){
- const s=String(location||'');const head=/\bGAVETA\s*#?\s*(\d+)\b/i.exec(s);
- if(!head)return null;
- const rest=s.slice(head.index+head[0].length);
- const place=/^\s*(?:[\/|;,\-]\s*)?([A-L])\s*(?:[\/|;,\-]\s*)(\d{1,2})\s*$/i.exec(rest);
- return {cabinet:'GAVETA #'+Number(head[1]),drawer:place?place[1].toUpperCase():null,slot:place?Number(place[2]):null};
+ const s=String(location||'').trim();
+ const m=/^GAV(?:ETA)?\s*#?\s*(\d+)\s*[-/|;,]+\s*([A-L])\s*[-/|;,]*\s*(\d{1,2})$/i.exec(s);
+ if(!m||Number(m[3])<1||Number(m[3])>60)return null;
+ return {cabinet:'GAVETA #'+Number(m[1]),drawer:m[2].toUpperCase(),slot:Number(m[3])};
 }
 function storageCabinets(){
  const names=new Map();const add=x=>{let m=/\bGAVETA\s*#?\s*(\d+)\b/i.exec(String(x||''));if(m){const v='GAVETA #'+Number(m[1]);names.set(storageKey(v),v);}};
@@ -1722,7 +1762,12 @@ function storageCabinets(){
  db.items.forEach(x=>{let m=storageParseCabinet(x.location);if(m)add(m.cabinet);});
  return [...names.values()].sort(storageCollator.compare);
 }
-function storageLayout(){let d=Number(db.meta?.storageLayout?.drawers)||8,n=Number(db.meta?.storageLayout?.bins)||12;return {drawers:[6,8,10,12].includes(d)?d:8,bins:Math.max(1,Math.min(60,n))};}
+function storageLayout(){
+ let d=Number(db.meta?.storageLayout?.drawers)||8,n=Number(db.meta?.storageLayout?.bins)||12;
+ d=[6,8,10,12].includes(d)?d:8;
+ for(const x of activeItems()){const pos=storageParseCabinet(x.location);if(!pos)continue;d=Math.max(d,storageDrawers.indexOf(pos.drawer)+1);n=Math.max(n,pos.slot);}
+ return {drawers:[6,8,10,12].find(v=>v>=d)||12,bins:Math.max(1,Math.min(60,n))};
+}
 function storageRackNames(){
  const m=new Map();function add(x){let t=String(x||'').trim();if(!t||storageParseCabinet(t))return;let k=storageKey(t);if(!m.has(k))m.set(k,t);}
  (db.meta?.storageRacks||[]).forEach(add);db.items.forEach(x=>add(x.location));
@@ -1737,8 +1782,8 @@ function storageMaterialCards(items){return items.slice().sort((a,b)=>storageCol
 function storageDetailHTML(location,items,side){
  const inputId=side==='cabinet'?'storage-assign-sku-cab':'storage-assign-sku-rack',dataId=side==='cabinet'?'storage-sku-options-cab':'storage-sku-options-rack';
  const empty='<div class="storage-empty">No hay materiales asignados a esta ubicación en la base. Verifica físicamente antes de etiquetar como vacía.</div>';
- const select=activeItems().slice().sort((a,b)=>storageCollator.compare(a.sku,b.sku)).map(x=>`<option value="${esc(x.sku)}" label="${esc(x.name)}"></option>`).join('');
- return `<h3>${esc(location||'Sin selección')}</h3><small>${items.length} SKU registrados en esta ubicación</small>${items.length?storageMaterialCards(items):empty}<div class="storage-assign"><label for="${inputId}">Asignar material existente aquí</label><input id="${inputId}" list="${dataId}" placeholder="Escribe un SKU exacto" ${activeItems().length?'':'disabled'}><datalist id="${dataId}">${select}</datalist><button type="button" class="btn primary" data-storage-action="assign" ${activeItems().length?'':'disabled'}>Asignar SKU a esta ubicación</button><div class="field-help" style="margin-top:8px">El cambio actualiza el campo Ubicación y se registra en el historial sin afectar el stock.</div></div>`;
+ const select=activeItems().slice().sort((a,b)=>storageCollator.compare(a.sku,b.sku)).map(x=>`<option value="${esc(x.sku+' | '+x.location+' | '+x.id)}" label="${esc(x.name)}"></option>`).join('');
+ return `<h3>${esc(location||'Sin selección')}</h3><small>${items.length} SKU registrados en esta ubicación</small>${items.length?storageMaterialCards(items):empty}<div class="storage-assign"><label for="${inputId}">Asignar material existente aquí</label><input id="${inputId}" list="${dataId}" placeholder="Selecciona material y ubicación" ${activeItems().length?'':'disabled'}><datalist id="${dataId}">${select}</datalist><button type="button" class="btn primary" data-storage-action="assign" ${activeItems().length?'':'disabled'}>Asignar SKU a esta ubicación</button><div class="field-help" style="margin-top:8px">El cambio actualiza el campo Ubicación y se registra en el historial sin afectar el stock.</div></div>`;
 }
 function renderStorageMap(){
  const active=activeItems(),mapped=active.filter(x=>String(x.location||'').trim()),alerts=mapped.filter(x=>['zero','low'].includes(stockStatus(x)));
@@ -1804,9 +1849,9 @@ function storageSaveConfig(){const count=Number($('storage-drawer-count').value)
 }
 function storageAssign(){const target=storageUI.assignLocation;
  if(!target){alert('Primero selecciona una ubicación.');return;}
- const input=document.getElementById(storageUI.tab==='cabinet'?'storage-assign-sku-cab':'storage-assign-sku-rack');const sku=storageKey(input?.value);const x=db.items.find(i=>storageKey(i.sku)===sku&&!i.archived);
+ const input=document.getElementById(storageUI.tab==='cabinet'?'storage-assign-sku-cab':'storage-assign-sku-rack');const sku=storageKey(input?.value);const matches=activeItems().filter(i=>storageKey(i.sku+' | '+i.location+' | '+i.id)===sku||storageKey(i.sku)===sku);if(matches.length>1){alert('Hay varios registros con ese número de parte. Selecciona el registro específico desde Inventario > Editar.');return;}const x=matches[0];
  if(!x){alert('No existe un material activo con ese SKU exacto. Da de alta el material en Inventario.');return;}
- const old=x.location||'Sin ubicación';if(storageKey(old)===storageKey(target)){alert('El material ya está asignado a esta ubicación.');return;}
+ if(db.items.some(i=>i.id!==x.id&&inventoryIdentity(i)===inventoryIdentity({...x,location:target}))){alert('Ya existe ese material en la ubicación destino.');return;}const old=x.location||'Sin ubicación';if(inventoryIdentity(x)===inventoryIdentity({...x,location:target})){alert('El material ya está asignado a esta ubicación.');return;}
  if(!confirm(`¿Asignar ${x.sku} a ${target}?\n\nUbicación actual: ${old}\nUbicación nueva: ${target}\n\nSe registrará un cambio de ubicación sin modificar existencias.`))return;
  mutate(()=>{x.location=target;x.updatedAt=now();db.moves.push({id:uid(),date:now(),itemId:x.id,sku:x.sku,name:x.name,type:'parametros',change:0,before:x.stock,after:x.stock,operator:'Mapa interactivo',ref:'',equipment:'',reason:`Cambio de ubicación física: ${old} → ${target}`});});
 }
@@ -1834,7 +1879,7 @@ document.addEventListener('click',e=>{
 $('storage-search').addEventListener('input',e=>{
  storageUI.search=e.target.value;
  const query=storageKey(e.target.value),all=activeItems();
- const exact=query?all.find(x=>storageKey(x.sku)===query):null;
+ const exactMatches=query?all.filter(x=>storageKey(x.sku)===query):[];const exact=exactMatches.length===1?exactMatches[0]:null;
  const potential=!exact&&query.length>=5?all.filter(x=>storageKey(x.sku).startsWith(query)):[];
  const found=exact||(potential.length===1?potential[0]:null);
  if(found){
@@ -1965,8 +2010,8 @@ function addCell(tr,value,klass){
 }
 function renderHistory(){
  if(!history)return;
- var items=itemsAtSelection(),skuSet=new Set(items.map(function(x){return String(x.sku||'').toUpperCase()}));
- var entries=(db.moves||[]).filter(function(m){return historyScope==='all'||skuSet.has(String(m.sku||'').toUpperCase())}).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))}).slice(0,6);
+ var items=itemsAtSelection(),skuSet=new Set(items.map(function(x){return String(x.id||'')}));
+ var entries=(db.moves||[]).filter(function(m){return historyScope==='all'||skuSet.has(String(m.itemId||''))}).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))}).slice(0,6);
  history.replaceChildren();
  var top=document.createElement('div');top.className='tc-history-head';
  var title=document.createElement('div'),heading=document.createElement('strong'),hint=document.createElement('small');
